@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roll Color Dice & Verify</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        
+        body {
+            background-image: url('https://cdn.discordapp.com/attachments/1507046774161014794/1520370981984538715/1378545.jpg?ex=6a483391&is=6a46e211&hm=2e152d2ad5db3bc1c5db97d27e6886bacdf6306299885a19fb4125e448829654&');
+            background-size: cover; background-position: center; background-attachment: fixed;
+            min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px;
+            transition: background 0.5s ease;
+        }
+
+        .top-nav { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px; width: 100%; max-width: 800px; }
+        .nav-btn { background: white; color: #1a7fc9; border: 1px solid #ccc; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; cursor: pointer; }
+
+        .container { width: 100%; max-width: 700px; }
+        
+        .panel { 
+            background-color: #3b9cf2; 
+            border: 4px solid #1a7fc9; 
+            border-radius: 25px; 
+            padding: 30px; 
+            color: white; 
+            box-shadow: 0 15px 30px rgba(0,0,0,0.3); 
+            transition: all 0.5s ease;
+        }
+        .main-panel { text-align: center; position: relative; }
+        
+        .dice-container { display: flex; justify-content: center; gap: 25px; margin-bottom: 35px; flex-wrap: wrap; perspective: 400px; }
+        
+        .dice { 
+            width: 85px; 
+            height: 85px; 
+            border-radius: 16px; 
+            border: 3px solid rgba(255, 255, 255, 0.8); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            position: relative;
+            cursor: pointer;
+            background-image: linear-gradient(135deg, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 50%, rgba(0,0,0,0.2) 100%);
+            box-shadow: 
+                inset 0 4px 4px rgba(255,255,255,0.5), 
+                inset 0 -6px 12px rgba(0,0,0,0.3),
+                0 8px 0 #b3b3b3, 
+                0 15px 15px rgba(0,0,0,0.4); 
+            transition: background-color 0.15s ease, transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .dice::before {
+            content: '';
+            position: absolute;
+            top: 2px; left: 6px; right: 6px;
+            height: 35%;
+            background: linear-gradient(rgba(255,255,255,0.4), rgba(255,255,255,0));
+            border-radius: 12px 12px 4px 4px;
+            pointer-events: none;
+        }
+        
+        .dot { 
+            width: 18px; 
+            height: 18px; 
+            background-color: white; 
+            border-radius: 50%; 
+            border: 1px solid rgba(0,0,0,0.2);
+            box-shadow: inset 0 3px 5px rgba(0,0,0,0.3), 0 2px 2px rgba(255,255,255,0.4);
+            position: relative;
+            z-index: 2;
+        }
+
+        /* 3D Анимация за въртене на сивите зарове */
+        @keyframes dice-spin {
+            0% { transform: rotateX(0deg) rotateY(0deg) scale(0.95); }
+            50% { transform: rotateX(180deg) rotateY(180deg) scale(1.05); }
+            100% { transform: rotateX(360deg) rotateY(360deg) scale(0.95); }
+        }
+        .spinning {
+            animation: dice-spin 0.5s linear infinite;
+        }
+        
+        .game-content { display: block; }
+        .main-title { font-size: 2.2rem; font-weight: 900; text-transform: uppercase; margin-bottom: 25px; text-shadow: 3px 3px #1a7fc9; }
+        
+        .controls { display: flex; justify-content: center; gap: 12px; margin: 0 auto 30px auto; max-width: 550px; flex-wrap: wrap; }
+        .controls select { background-color: white; color: #333; border: 2px solid #1a7fc9; border-radius: 8px; padding: 10px 18px; font-weight: bold; font-size: 0.95rem; outline: none; flex: 1; min-width: 130px; text-align: center; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,0.1); }
+        
+        .game-id { font-size: 0.9rem; margin-bottom: 25px; opacity: 0.95; }
+        .game-id span { text-decoration: underline; cursor: pointer; font-weight: bold; color: #ffd700; }
+        
+        .roll-btn { background-color: #ffd700; color: #333; border: none; border-radius: 12px; padding: 16px 45px; font-size: 1.5rem; font-weight: 900; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 0 #ccac00, 0 8px 10px rgba(0,0,0,0.2); width: 100%; max-width: 420px; transition: all 0.1s; }
+        .roll-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #ccac00; }
+
+        /* --- PREMIUM THEME --- */
+        body.theme-premium { 
+            background-image: url('https://cdn.discordapp.com/attachments/1507046774161014794/1520369738100768898/premium_photo-1686208219038-6648d0f2f0a8.avif?ex=6a483268&is=6a46e0e8&hm=bed709e63fe9d7d58d3b10a07a0b81ba56c49ab1156eed28d1f06949b2589c22&'); 
+        }
+        body.theme-premium .panel { 
+            background-color: rgba(30, 40, 55, 0.85); 
+            border-color: #d4af37; 
+            backdrop-filter: blur(8px);
+            box-shadow: 0 20px 45px rgba(0,0,0,0.6);
+        }
+        body.theme-premium .main-title { text-shadow: 2px 2px #000; color: #ffd700; }
+        body.theme-premium .controls select { border-color: #d4af37; background-color: #222; color: white; }
+        body.theme-premium .dice { border-color: #ffd700; }
+
+        /* --- VERIFY --- */
+        .verify-section { display: none; margin-top: 30px; border-top: 3px dashed rgba(255,255,255,0.3); padding-top: 25px; text-align: center; }
+        .verify-title { font-size: 1.6rem; font-weight: 900; margin-bottom: 15px; letter-spacing: 1px; }
+        .input-field { width: 100%; max-width: 300px; padding: 10px; font-size: 1.1rem; border: 2px solid #1a7fc9; border-radius: 5px; text-align: center; font-weight: bold; margin-bottom: 10px; outline: none; }
+        
+        .refresh-btn { background-color: #ffd700; color: #333; border: none; border-radius: 5px; width: 100%; max-width: 300px; padding: 10px; font-size: 1.1rem; font-weight: 900; text-transform: uppercase; cursor: pointer; box-shadow: 0 4px 0 #ccac00; margin-bottom: 20px; }
+        .refresh-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #ccac00; }
+
+        .warning-box { background-color: white; color: red; border-radius: 5px; padding: 15px; font-size: 0.8rem; font-weight: bold; line-height: 1.4; max-width: 500px; margin: 0 auto 20px auto; text-align: center; }
+
+        .history-box { background: rgba(255, 255, 255, 0.12); border: 2px solid rgba(255,255,255,0.15); color: white; border-radius: 15px; padding: 15px; max-width: 500px; margin: 0 auto; text-align: left; }
+        .history-box h3 { text-align: center; margin-bottom: 15px; font-size: 1.1rem; border-bottom: 2px solid white; padding-bottom: 5px; text-transform: uppercase; }
+        .history-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 5px; border-bottom: 1px solid rgba(255,255,255,0.2); }
+        .history-row:last-child { border-bottom: none; }
+        .roll-num { font-weight: bold; font-size: 1rem; }
+        
+        .colors-preview { display: flex; gap: 8px; }
+        
+        .history-dice { 
+            width: 45px; 
+            height: 45px; 
+            border-radius: 10px; 
+            border: 2px solid white; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            box-shadow: inset 0 3px 5px rgba(255,255,255,0.4), 0 4px 0 #999, 0 5px 5px rgba(0,0,0,0.3);
+        }
+        .history-dot { width: 10px; height: 10px; background-color: white; border-radius: 50%; box-shadow: inset 0 1px 2px rgba(0,0,0,0.5); }
+        .no-data { text-align: center; color: #fff; font-style: italic; font-size: 0.9rem; width: 100%; }
+    </style>
+</head>
+<body>
+
+<div class="top-nav">
+    <span class="nav-btn">Discover more</span>
+    <span class="nav-btn">Custom dice sets</span>
+    <span class="nav-btn">board games</span>
+</div>
+
+<div class="container">
+    <div class="panel main-panel">
+
+        <div class="game-content" id="gameContent">
+            <h1 class="main-title">Roll Color Dice</h1>
+            
+            <div class="controls">
+                <select><option>4 DICE</option></select>
+                
+                <select id="themeSelect" onchange="changeTheme()">
+                    <option value="classic">Classic Blue (3D)</option>
+                    <option value="premium">Premium Design (3D)</option>
+                </select>
+
+                <select id="slowRevealSelect">
+                    <option value="on">SLOW REVEAL: ON</option>
+                    <option value="off">SLOW REVEAL: OFF</option>
+                </select>
+            </div>
+
+            <div class="dice-container" id="diceContainer">
+                <div class="dice" style="background-color: #e60000;"><div class="dot"></div></div>
+                <div class="dice" style="background-color: #ff9900;"><div class="dot"></div></div>
+                <div class="dice" style="background-color: #00aa00;"><div class="dot"></div></div>
+                <div class="dice" style="background-color: #9900cc;"><div class="dot"></div></div>
+            </div>
+
+            <div class="game-id">
+                Game ID: <strong id="gameIdDisplay">Зареждане...</strong> - <span onclick="toggleVerifySection()">Verify</span>
+            </div>
+        </div>
+
+        <button class="roll-btn" id="rollButton" onclick="startRollProcess()">Roll Again !</button>
+
+        <div class="verify-section" id="verifySection">
+            <div class="verify-title">VERIFY</div>
+            <div>
+                <label style="font-size: 0.85rem; font-weight: bold; display: block; margin-bottom: 5px;">GAME ID:</label>
+                <input type="text" id="idInput" class="input-field" value="">
+            </div>
+            <button class="refresh-btn" onclick="loadHistory()">REFRESH</button>
+
+            <div class="warning-box">
+                You cannot verify your own game ID any longer.<br><br>
+                Please ask your spectators to verify your game ID on their own devices.<br><br>
+                This is for security purposes.
+            </div>
+
+            <div class="history-box">
+                <h3>History of All Rolls</h3>
+                <div id="historyContainer">
+                    <p class="no-data">Все още няма хронология на хвърлянията.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // ЯРКИ И ЯСНО РАЗЛИЧИМИ ЦВЕТОВЕ (ЧЕРВЕНО, ОРАНЖЕВО, ЗЕЛЕНО, ЛИЛАВО, СИНЬО)
+    const brightColors = [
+        '#e60000', // Ярко червено
+        '#ff9900', // Наситено оранжево
+        '#00aa00', // Чисто зелено
+        '#9900cc', // Силно лилаво
+        '#0066ff'  // Ярко синьо
+    ];
+    
+    let currentGameId = ""; 
+    let rollHistory = []; 
+
+    function changeTheme() {
+        const selectedTheme = document.getElementById('themeSelect').value;
+        document.body.className = ''; 
+        if (selectedTheme === 'premium') {
+            document.body.classList.add('theme-premium');
+        }
+    }
+
+    function generateRandomId(length) {
+        const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        let result = '';
+        for (let i = 0; i < length; i++) {
+            result += characters.charAt(Math.floor(Math.random() * characters.length));
+        }
+        return result;
+    }
+
+    window.onload = function() {
+        currentGameId = generateRandomId(10);
+        document.getElementById('gameIdDisplay').innerText = currentGameId;
+        document.getElementById('idInput').value = currentGameId;
+    };
+
+    function startRollProcess() {
+        const container = document.getElementById('diceContainer');
+        const diceElements = container.getElementsByClassName('dice');
+        const rollBtn = document.getElementById('rollButton');
+        
+        rollBtn.disabled = true;
+
+        // СТЪПКА 1: Заровете веднага стават чисто СВЕТЛО СИВИ и се въртят бързо
+        for (let dice of diceElements) {
+            dice.style.backgroundColor = '#e0e0e0'; 
+            dice.classList.add('spinning');
+        }
+
+        // СТЪПКА 2: Анимацията в сиво продължава точно 2 секунди (2000ms)
+        setTimeout(() => {
+            // Спираме въртенето
+            for (let dice of diceElements) {
+                dice.classList.remove('spinning');
+            }
+            
+            // СТЪПКА 3: Падат новите ярки цветове директно
+            const slowRevealMode = document.getElementById('slowRevealSelect').value;
+            if (slowRevealMode === 'on') {
+                executeSequentialDiceRoll();
+            } else {
+                executeInstantDiceRoll();
+            }
+        }, 2000); 
+    }
+
+    function executeSequentialDiceRoll() {
+        const container = document.getElementById('diceContainer');
+        const diceElements = container.getElementsByClassName('dice');
+        const rollBtn = document.getElementById('rollButton');
+        let currentColors = [];
+        
+        for (let i = 0; i < diceElements.length; i++) {
+            currentColors.push(brightColors[Math.floor(Math.random() * brightColors.length)]);
+        }
+
+        // Разкриват се един по един с 3D анимация
+        for (let i = 0; i < diceElements.length; i++) {
+            setTimeout(() => {
+                const dice = diceElements[i];
+                dice.style.backgroundColor = currentColors[i]; // Сменя цвета веднага без сиви фази
+                
+                dice.style.transform = 'scale(0.5) translateY(-50px) rotateX(60deg)';
+                setTimeout(() => { 
+                    dice.style.transform = 'scale(1) translateY(0) rotateX(0deg)'; 
+                }, 220);
+
+                if (i === diceElements.length - 1) {
+                    rollBtn.disabled = false;
+                }
+            }, i * 400); 
+        }
+
+        rollHistory.unshift(currentColors);
+        if(document.getElementById('verifySection').style.display === 'block') {
+            setTimeout(() => { loadHistory(); }, diceElements.length * 400);
+        }
+    }
+
+    function executeInstantDiceRoll() {
+        const container = document.getElementById('diceContainer');
+        const diceElements = container.getElementsByClassName('dice');
+        const rollBtn = document.getElementById('rollButton');
+        let currentColors = [];
+        
+        // Всички се оцветяват едновременно
+        for (let dice of diceElements) {
+            const randomColor = brightColors[Math.floor(Math.random() * brightColors.length)];
+            dice.style.backgroundColor = randomColor; 
+            currentColors.push(randomColor);
+            
+            dice.style.transform = 'scale(0.5) translateY(-50px) rotateX(60deg)';
+            setTimeout(() => { 
+                dice.style.transform = 'scale(1) translateY(0) rotateX(0deg)'; 
+            }, 220);
+        }
+
+        rollBtn.disabled = false;
+        rollHistory.unshift(currentColors);
+        if(document.getElementById('verifySection').style.display === 'block') {
+            loadHistory();
+        }
+    }
+
+    function toggleVerifySection() {
+        const section = document.getElementById('verifySection');
+        if (section.style.display === 'block') {
+            section.style.display = 'none';
+        } else {
+            section.style.display = 'block';
+            loadHistory();
+        }
+    }
+
+    function loadHistory() {
+        const inputId = document.getElementById('idInput').value.trim();
+        const container = document.getElementById('historyContainer');
+        container.innerHTML = '';
+
+        if(inputId !== currentGameId || rollHistory.length === 0) {
+            container.innerHTML = '<p class="no-data">Няма намерена история за това ID.</p>';
+            return;
+        }
+
+        rollHistory.forEach((roll, index) => {
+            const row = document.createElement('div');
+            row.className = 'history-row';
+
+            const rollNum = document.createElement('span');
+            rollNum.className = 'roll-num';
+            rollNum.innerText = `Roll #${rollHistory.length - index}:`;
+
+            const preview = document.createElement('div');
+            preview.className = 'colors-preview';
+
+            roll.forEach(color => {
+                const histDice = document.createElement('div');
+                histDice.className = 'history-dice';
+                histDice.style.backgroundColor = color;
+                
+                const dot = document.createElement('div');
+                dot.className = 'history-dot';
+                
+                histDice.appendChild(dot);
+                preview.appendChild(histDice);
+            });
+
+            row.appendChild(rollNum);
+            row.appendChild(preview);
+            container.appendChild(row);
+        });
+    }
+</script>
+
+</body>
+</html>
